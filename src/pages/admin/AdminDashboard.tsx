@@ -50,6 +50,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 const FlyersTab = lazyPage(() => import('@/components/admin/FlyersTab'));
 import MarketplaceAdminTab, { TikTokSwitch, CallsSwitch } from '@/components/admin/MarketplaceAdminTab';
 const TrafficTab = lazyPage(() => import('@/components/admin/TrafficTab'));
+const IntelligencePanel = lazyPage(() => import('@/components/admin/IntelligencePanel'));
 const FinanceTab = lazyPage(() => import('@/components/admin/FinanceTab'));
 const OrderOpsTab = lazyPage(() => import('@/components/admin/OrderOpsTab'));
 const SupplierCommissionTab = lazyPage(() => import('@/components/admin/SupplierCommissionTab'));
@@ -291,6 +292,7 @@ export default function AdminDashboard() {
     { key: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Dashboard' },
     { key: 'analytics', label: 'Analytics', icon: BarChart3, group: 'Dashboard' },
     { key: 'traffic', label: 'Traffic', icon: Activity, group: 'Dashboard' },
+    { key: 'intelligence', label: 'Intelligence', icon: Layers, group: 'Dashboard' },
     { key: 'earnings', label: 'Earnings', icon: TrendingUp, group: 'Dashboard' },
     { key: 'suppliers', label: 'Suppliers', icon: Store, badge: pendingVendors.length, group: 'Marketplace' },
     { key: 'products', label: 'Products', icon: Package, group: 'Marketplace' },
@@ -679,6 +681,7 @@ export default function AdminDashboard() {
 
         {/* Categories */}
         {activeTab === 'traffic' && <TrafficTab />}
+        {activeTab === 'intelligence' && <IntelligencePanel />}
         {activeTab === 'bulk-import' && <BulkProductImportTab vendors={vendors ?? []} />}
         {activeTab === 'flyers' && <FlyersTab />}
         {activeTab === 'marketplace' && <MarketplaceAdminTab />}

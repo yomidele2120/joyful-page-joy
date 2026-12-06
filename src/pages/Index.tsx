@@ -15,6 +15,9 @@ import { getMoq } from '@/lib/pricing';
 import { bnplEligibleForPrice, useMarketplaceSettings, usePayLaterAvailable, usePublicFinance } from '@/hooks/useMarketplace';
 import { activeProvider, providerName } from '@/lib/bnplProvider';
 import { useAuth } from '@/hooks/useAuth';
+import { useIntelligence } from '@/lib/intelligence';
+import OfferBanner from '@/components/OfferBanner';
+import { orderShelves, type Shelf } from '@/lib/intelligenceCore';
 import { Button } from '@/components/ui/button';
 import { FlyerBanner, pickImages } from '@/components/flyers/Flyers';
 import { FLYERS } from '@/lib/flyers';
@@ -60,10 +63,17 @@ export default function Index() {
   );
   const newest = (products ?? []).slice(0, 12);
   const feed = products ?? [];
+  // The intelligence engine can reorder the featured / deals / new arrivals shelves; with no engine the order is unchanged.
+  const { config: ie } = useIntelligence();
+  const shelfOrder = useMemo(() => orderShelves(ie['home.shelf_order']), [ie]);
+  const shelfPresent: Record<Shelf, boolean> = { featured: !!featured?.length, deals: !!deals.length, new_arrivals: !!newest.length };
+  const shelfKey: Record<Shelf, string> = { featured: 'featured', deals: 'deals', new_arrivals: 'new' };
   const rowKeys = useMemo(() => [
-    showPayLater && 'paylater', showPreorder && 'preorder', showLowMoq && 'lowmoq', !!featured?.length && 'featured',
-    !!deals.length && 'deals', !!newest.length && 'new',
-  ].filter((k): k is string => !!k), [showPayLater, showPreorder, showLowMoq, featured?.length, deals.length, newest.length]);
+    showPayLater && 'paylater', showPreorder && 'preorder', showLowMoq && 'lowmoq',
+    ...shelfOrder.map(s => shelfPresent[s] && shelfKey[s]),
+  ].filter((k): k is string => !!k),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [showPayLater, showPreorder, showLowMoq, shelfOrder, featured?.length, deals.length, newest.length]);
   const sponsoredAfter = useSponsoredRows(rowKeys);
 
   // Product photos used as flyer artwork (real data only).
@@ -95,6 +105,7 @@ export default function Index() {
   return (
     <Layout flushFooter>
       <BlackFridayBanner />
+      <OfferBanner />
       <HeroCarousel images={photos} />
       <TrustStrip />
       <HomeQuickStart payLater={showPayLater} preorders={showPreorder} />
@@ -134,31 +145,32 @@ export default function Index() {
           <SponsoredRowBanner ad={sponsoredAfter('lowmoq')} />
         </>)}
 
-        {!!featured?.length && (<>
-          <ScrollRow eyebrow="Picked for you" title="Featured products" linkTo="/products">
-            {featured.map(p => <ScrollItem key={p.id}><ProductCard {...p} /></ScrollItem>)}
-          </ScrollRow>
-          <SponsoredRowBanner ad={sponsoredAfter('featured')} />
-        </>)}
-
-        {/* Flyer: wide banner after the featured row */}
-        {flyersReady && (rowBanners[1]
-          ? <ImageFlyerBanner className="mt-8 sm:mt-10" flyer={rowBanners[1]} />
-          : hasUploadedRows ? null : <FlyerBanner className="mt-8 sm:mt-10" flyer={FLYERS.lowMoq} images={art(FLYERS.lowMoq.offset)} />)}
-
-        {!!deals.length && (<>
-          <ScrollRow eyebrow="Price drops" title="Best deals" linkTo="/products">
-            {deals.map(p => <ScrollItem key={p.id}><ProductCard {...p} /></ScrollItem>)}
-          </ScrollRow>
-          <SponsoredRowBanner ad={sponsoredAfter('deals')} />
-        </>)}
-
-        {!!newest.length && (<>
-          <ScrollRow eyebrow="Just in" title="New arrivals" linkTo="/products">
-            {newest.map(p => <ScrollItem key={p.id}><ProductCard {...p} /></ScrollItem>)}
-          </ScrollRow>
-          <SponsoredRowBanner ad={sponsoredAfter('new')} />
-        </>)}
+        {shelfOrder.map((shelf, i) => (
+          <div key={shelf}>
+            {shelf === 'featured' && !!featured?.length && (<>
+              <ScrollRow eyebrow="Picked for you" title="Featured products" linkTo="/products">
+                {featured.map(p => <ScrollItem key={p.id}><ProductCard {...p} /></ScrollItem>)}
+              </ScrollRow>
+              <SponsoredRowBanner ad={sponsoredAfter('featured')} />
+            </>)}
+            {shelf === 'deals' && !!deals.length && (<>
+              <ScrollRow eyebrow="Price drops" title="Best deals" linkTo="/products">
+                {deals.map(p => <ScrollItem key={p.id}><ProductCard {...p} /></ScrollItem>)}
+              </ScrollRow>
+              <SponsoredRowBanner ad={sponsoredAfter('deals')} />
+            </>)}
+            {shelf === 'new_arrivals' && !!newest.length && (<>
+              <ScrollRow eyebrow="Just in" title="New arrivals" linkTo="/products">
+                {newest.map(p => <ScrollItem key={p.id}><ProductCard {...p} /></ScrollItem>)}
+              </ScrollRow>
+              <SponsoredRowBanner ad={sponsoredAfter('new')} />
+            </>)}
+            {/* Flyer: wide banner after the first shelf (it used to follow the featured row) */}
+            {i === 0 && flyersReady && (rowBanners[1]
+              ? <ImageFlyerBanner className="mt-8 sm:mt-10" flyer={rowBanners[1]} />
+              : hasUploadedRows ? null : <FlyerBanner className="mt-8 sm:mt-10" flyer={FLYERS.lowMoq} images={art(FLYERS.lowMoq.offset)} />)}
+          </div>
+        ))}
 
         {/* Rotating sponsored banner (changes every few minutes) */}
         <RotatingAds className="mt-8 sm:mt-10" />

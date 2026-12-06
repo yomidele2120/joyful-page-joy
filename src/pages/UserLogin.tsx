@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useCaptcha } from '@/components/auth/Captcha';
+import GoogleButton from '@/components/auth/GoogleButton';
 import { toast } from 'sonner';
 import { trackRegistration } from '@/lib/tracking';
 import {
@@ -83,6 +84,7 @@ export default function UserLogin() {
           : <>Already have an account?{' '}<button type="button" onClick={() => setMode('login')} className="font-semibold text-primary underline-offset-4 hover:underline">Sign in</button></>
       }
     >
+      <GoogleButton label={isLogin ? 'Sign in with Google' : 'Sign up with Google'} />
       <form onSubmit={handleSubmit} noValidate={false}>
         {!isLogin && (
           <>

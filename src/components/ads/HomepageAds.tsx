@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import AdBanner from './AdBanner';
+import { useIntelligence } from '@/lib/intelligence';
 import { fetchAdSettings, fetchHomepageAds, type AdPlacement, type HomepageAd, type PublicAdSettings } from '@/lib/ads/adsApi';
 import { pickAds, rotationIndex, sponsoredRowSlots } from '@/lib/ads/adRotation';
 
@@ -135,19 +136,23 @@ export function FeaturedAds({ className }: { className?: string }) {
  */
 export function useSponsoredRows(rowKeys: readonly string[]) {
   const { data: settings } = useAdSettings();
+  // The intelligence engine may lower the number of sponsored banners per page. With no engine answer (v = 0)
+  // nothing changes: only the admin's own limit applies.
+  const ie = useIntelligence();
+  const engineCap = ie.v > 0 && typeof ie.config['ads.max_sponsored_per_page'] === 'number' ? (ie.config['ads.max_sponsored_per_page'] as number) : Infinity;
   const { data: ads } = useAds('sponsored_row', !!settings?.ads_enabled);
   const keyStr = rowKeys.join('|');
   return useMemo(() => {
     const rowKeys = keyStr ? keyStr.split('|') : [];
     const slots = settings?.ads_enabled
-      ? sponsoredRowSlots(rowKeys.length, settings.sponsored_row_interval, settings.sponsored_banner_limit) : [];
+      ? sponsoredRowSlots(rowKeys.length, settings.sponsored_row_interval, Math.min(settings.sponsored_banner_limit, engineCap)) : [];
     const chosen = pickAds(ads ?? [], { limit: slots.length, seed: `${PAGE_SEED}:s` });
     return (rowKey: string): HomepageAd | null => {
       const position = rowKeys.indexOf(rowKey) + 1;      // 1-based count of rows shown so far
       const n = slots.indexOf(position);
       return n >= 0 ? chosen[n] ?? null : null;
     };
-  }, [ads, settings, keyStr]);
+  }, [ads, settings, keyStr, engineCap]);
 }
 /** On a phone the sponsored row is a compact card; on larger screens it is the wide strip. Sponsored banners cannot be closed. */
 export function SponsoredRowBanner({ ad }: { ad: HomepageAd | null }) {

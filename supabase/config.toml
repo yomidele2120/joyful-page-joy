@@ -134,3 +134,12 @@ verify_jwt = false
 
 [functions.meta-events-send]
 verify_jwt = false
+
+[functions.ie-decide]
+verify_jwt = false
+
+[functions.ie-admin]
+verify_jwt = false
+
+[functions.ie-insights]
+verify_jwt = false
