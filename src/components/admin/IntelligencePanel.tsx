@@ -139,6 +139,22 @@ function Rules({ canEdit }: { canEdit: boolean }) {
 }
 
 // ------------------------------------------------------------------------------------------------ config and flags
+// Forgiving reader for a config box: strict JSON first, then curly quotes, then the shape of the current value
+// (a list can be typed as `deals, featured, new_arrivals`; text can be typed without quotes).
+type Parsed = { ok: true; value: unknown } | { ok: false; hint: string };
+function parseConfigInput(raw: string, sample: unknown): Parsed {
+  const text = String(raw ?? '').trim();
+  const plain = text.replace(/[“”„‟]/g, '"').replace(/[‘’]/g, "'");
+  for (const t of [text, plain]) { try { return { ok: true, value: JSON.parse(t) }; } catch { /* try next */ } }
+  if (Array.isArray(sample)) {
+    const items = plain.replace(/^\[|\]$/g, '').split(',').map(s => s.trim().replace(/^["']|["']$/g, '').trim()).filter(Boolean);
+    return items.length ? { ok: true, value: items } : { ok: false, hint: 'Type the names separated by commas, e.g. deals, featured, new_arrivals.' };
+  }
+  if (typeof sample === 'string') return { ok: true, value: plain.replace(/^["']|["']$/g, '') };
+  if (typeof sample === 'number') return { ok: false, hint: 'Type a number, e.g. 3.' };
+  if (typeof sample === 'boolean') return { ok: false, hint: 'Type true or false.' };
+  return { ok: false, hint: 'Use JSON, e.g. "text", 3, true or ["a","b"].' };
+}
 function ConfigAndFlags({ canEdit }: { canEdit: boolean }) {
   const qc = useQueryClient();
   const { data: keys = [] } = useQuery<any[]>({ queryKey: ['ie-keys'], queryFn: async () => (await db.from('ie_config_keys').select('*').eq('is_active', true).order('key')).data ?? [] });
@@ -151,7 +167,12 @@ function ConfigAndFlags({ canEdit }: { canEdit: boolean }) {
   const shown = (k: any) => k.key in edit ? edit[k.key] : JSON.stringify(k.key in live ? live[k.key] : k.default_value);
   const publish = async () => {
     const values: Record<string, unknown> = {};
-    for (const k of keys) { try { values[k.key] = JSON.parse(shown(k)); } catch { toast.error(`${k.key}: not valid. Text needs quotes, e.g. "laptops".`); return; } }
+    for (const k of keys) {
+      const sample = k.key in live ? live[k.key] : k.default_value;
+      const parsed = parseConfigInput(shown(k), sample);
+      if (!parsed.ok) { toast.error(`${k.key}: could not read "${shown(k)}". ${parsed.hint}`); return; }
+      values[k.key] = parsed.value;
+    }
     const res = await admin('publish_config', { values, note }); if (res) { toast.success(`Published as version ${res.version}`); setEdit({}); setNote(''); ['ie-versions', 'ie-state'].forEach(q => qc.invalidateQueries({ queryKey: [q] })); }
   };
   const rollback = async (v: number) => { if (confirm(`Make config version ${v} the live one?`) && await admin('rollback_config', { version: v })) { toast.success('Rolled back'); ['ie-versions', 'ie-state'].forEach(q => qc.invalidateQueries({ queryKey: [q] })); } };
