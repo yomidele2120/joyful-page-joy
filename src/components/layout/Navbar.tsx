@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ShoppingCart, Search, User, Menu, Heart, LogOut, Store, Clapperboard, Bell, MessageSquare,
-  FileText, ClipboardList, ChevronDown, LayoutGrid, Inbox, Package, Wallet, CalendarClock, Phone } from 'lucide-react';
+  FileText, ClipboardList, ChevronDown, LayoutGrid, Inbox, Package, Wallet, CalendarClock, Phone, ArrowRight } from 'lucide-react';
 import { BrandLogo, BrandLogoPill } from '@/components/BrandLogo';
 import CurrencySwitcher from '@/components/currency/CurrencySwitcher';
 import { Button } from '@/components/ui/button';
@@ -42,6 +42,8 @@ export default function Navbar() {
   const { data: categories } = useCategories();
   const { pathname } = useLocation();
   // Phones: a swipeable row of categories under the search box on the pages where people browse.
+  // The landing page is "/" for visitors who are not signed in; it gets a clear way into the marketplace.
+  const onLanding = pathname === '/' && !user;
   const showCategoryChips = pathname === '/' || pathname.startsWith('/products') || pathname.startsWith('/category');
   useEffect(() => {
     // Bring the chip of the category you are on into view.
@@ -93,6 +95,12 @@ export default function Navbar() {
 
         {/* Desktop actions */}
         <div className="hidden md:flex items-center gap-1">
+          {onLanding && (
+            <Link to="/home" className="group mr-2 inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-[#d95c12] pl-5 pr-4 text-sm font-bold text-white shadow-md ring-2 ring-[#d95c12]/30 transition hover:bg-[#c04f0e] hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#d95c12]/50">
+              Enter marketplace
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 transition-transform group-hover:translate-x-0.5"><ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+            </Link>
+          )}
           <Link to="/rfq/new" className="flex flex-col items-center px-2 text-[11px] text-muted-foreground hover:text-primary" title="Post a request for quotation">
             <FileText className="h-5 w-5" /> Post RFQ
           </Link>

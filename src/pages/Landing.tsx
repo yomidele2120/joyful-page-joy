@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
 import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
 import { FeaturedAds } from '@/components/ads/HomepageAds';
@@ -44,7 +44,17 @@ export default function Landing() {
             <p className="mt-6 max-w-md text-base leading-relaxed text-white/75 sm:text-lg">
               Compare prices, ask for quotes and order in bulk or one at a time.
             </p>
-            <form onSubmit={submit} role="search" className="mt-8 flex max-w-xl overflow-hidden rounded-md bg-white shadow-lg focus-within:ring-2 focus-within:ring-[#f26a1b]">
+            {/* Phones: one clear way in. On desktop the same button lives in the header, beside Messages and Cart. */}
+            <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 md:hidden">
+              <Link to="/home" className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-[#f26a1b] pl-6 pr-4 text-base font-bold text-[#0a2236] shadow-[0_4px_16px_rgba(242,106,27,0.45)] ring-2 ring-white/70 transition active:scale-[0.98] hover:bg-[#ff7d33] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white">
+                Enter marketplace
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0a2236] text-white"><ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+              </Link>
+              {!!stats?.vendorCount && (
+                <span className="text-sm text-white/75">{stats.vendorCount} verified {stats.vendorCount === 1 ? 'supplier' : 'suppliers'}</span>
+              )}
+            </div>
+            <form onSubmit={submit} role="search" className="mt-6 md:mt-8 flex max-w-xl overflow-hidden rounded-md bg-white shadow-lg focus-within:ring-2 focus-within:ring-[#f26a1b]">
               <label htmlFor="landing-search" className="sr-only">Search products</label>
               <input id="landing-search" value={q} onChange={e => setQ(e.target.value)} placeholder="What do you need? e.g. laptops, fabric, rice"
                 className="min-w-0 flex-1 bg-transparent px-4 py-3.5 text-base text-[#0a2236] placeholder:text-[#0a2236]/50 focus:outline-none" />
@@ -52,10 +62,6 @@ export default function Landing() {
                 <Search className="h-4 w-4" aria-hidden="true" /> Search
               </button>
             </form>
-            <p className="mt-4 text-sm text-white/70">
-              Or <Link to="/home" className="font-medium text-white underline underline-offset-4">enter the marketplace</Link>
-              {stats?.vendorCount ? ` from ${stats.vendorCount} verified ${stats.vendorCount === 1 ? 'supplier' : 'suppliers'}` : ''}.
-            </p>
           </div>
           {crates.length >= 2 && (
             <div className="mx-auto grid w-full max-w-md grid-cols-2 gap-2" aria-hidden="true">
@@ -90,7 +96,7 @@ export default function Landing() {
         <div className="container max-w-[1200px]">
           <div className="mb-8 flex items-end justify-between gap-4">
             <h2 style={SIGN} className="text-4xl font-extrabold uppercase leading-[0.95] sm:text-5xl">On the shelves now</h2>
-            <Link to="/home" className="shrink-0 text-sm font-semibold text-primary hover:underline">Enter the marketplace</Link>
+            <Link to="/home" className="inline-flex shrink-0 items-center gap-2 rounded-md bg-[#f26a1b] px-5 py-2.5 text-sm font-bold text-white shadow-md transition-colors hover:bg-[#d95c12] sm:text-base">Enter the marketplace <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {isLoading ? Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />) : picks.map(p => <ProductCard key={p.id} {...p} />)}
