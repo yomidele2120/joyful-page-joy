@@ -176,9 +176,17 @@
     radial-gradient(circle at 10px 6px, #e5383b 0 3.5px, transparent 4.5px) 0 0 / 80px 12px repeat-x,
     radial-gradient(circle at 30px 6px, #f6c445 0 3.5px, transparent 4.5px) 0 0 / 80px 12px repeat-x,
     radial-gradient(circle at 50px 6px, #2fb36b 0 3.5px, transparent 4.5px) 0 0 / 80px 12px repeat-x,
-    radial-gradient(circle at 70px 6px, #ffffff 0 3.5px, transparent 4.5px) 0 0 / 80px 12px repeat-x;
+    radial-gradient(circle at 70px 6px, #5aa9ff 0 3.5px, transparent 4.5px) 0 0 / 80px 12px repeat-x;
   filter: drop-shadow(0 0 3px rgba(255, 220, 140, .7));
   animation: festive-twinkle 2.4s ease-in-out infinite;
+}
+/* The same string of lights, smaller, for under the logo. */
+.festive-lights-sm {
+  background:
+    radial-gradient(circle at 5px 50%, #e5383b 0 2px, transparent 2.8px) 0 0 / 40px 100% repeat-x,
+    radial-gradient(circle at 15px 50%, #f6c445 0 2px, transparent 2.8px) 0 0 / 40px 100% repeat-x,
+    radial-gradient(circle at 25px 50%, #2fb36b 0 2px, transparent 2.8px) 0 0 / 40px 100% repeat-x,
+    radial-gradient(circle at 35px 50%, #5aa9ff 0 2px, transparent 2.8px) 0 0 / 40px 100% repeat-x;
 }
 @media (prefers-reduced-motion: reduce) {
   .festive-lights { animation: none; }

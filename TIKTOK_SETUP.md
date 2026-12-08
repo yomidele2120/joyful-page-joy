@@ -64,3 +64,8 @@ A seller can switch on **"Automatically show new TikTok videos"** in the TikTok 
 - Playback is TikTok's own embed: TikTok branding, and TikTok may show recommended videos at the end. If TikTok removes a video it stops playing here.
 - Likes and comments on the feed post are this marketplace's own, separate from TikTok's.
 - Please read TikTok's developer and content guidelines before going live; the review may ask for changes.
+
+## Clean-up of videos that stopped playing
+- A video deleted or made private on TikTok is removed on the next hourly refresh (needs the `tiktok-sync` schedule above).
+- When a seller's TikTok connection ends (disconnected, revoked on TikTok, or expired) their TikTok videos are hidden at once. If they do not connect again within 7 days, `20261208040000_tiktok_purge_stale.sql` deletes them automatically (daily at 03:17 UTC) and notifies the seller. Reconnecting inside the 7 days brings the same videos back. To change the 7 days, edit `_days` in `tiktok_purge_stale`. To run it by hand: `select public.tiktok_purge_stale();`
+- Check both schedules exist: `select jobname, schedule from cron.job where jobname in ('tiktok-sync','tiktok-purge');`
