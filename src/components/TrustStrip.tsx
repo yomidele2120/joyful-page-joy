@@ -1,20 +1,18 @@
 import { Link } from 'react-router-dom';
 import { Clapperboard, FileText, Store, BadgeCheck } from 'lucide-react';
-import { useMarketplaceStats } from '@/hooks/useProducts';
 import { useAuth } from '@/hooks/useAuth';
 import { MAKE_MONEY_BADGE } from '@/lib/brandFlyers';
 
 // The one row of shortcuts under the hero (it replaces the old trust strip + action tiles, which
 // repeated each other). Phones: icon with a short label under it. Larger screens: icon, title and a hint.
 export default function TrustStrip() {
-  const { data: stats } = useMarketplaceStats();
   const { isVendor } = useAuth();
 
   const tiles = [
     { to: '/rfq/new', icon: <FileText />, title: 'Post RFQ', text: 'Get quotes from suppliers' },
     {
       to: '/products?tab=suppliers', icon: <BadgeCheck />, title: 'Suppliers',
-      text: stats?.vendorCount ? `${stats.vendorCount} verified sellers` : 'Browse verified sellers',
+      text: 'Verified sellers',
     },
     { to: '/feed', icon: <Clapperboard />, title: 'Watch & shop', text: 'Videos from sellers' },
     isVendor

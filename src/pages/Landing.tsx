@@ -7,7 +7,7 @@ import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
 import { FeaturedAds } from '@/components/ads/HomepageAds';
 import PictureStory from '@/components/story/PictureStory';
 import PlansSection from '@/components/plans/PlansSection';
-import { useCategories, useMarketplaceStats, useProducts } from '@/hooks/useProducts';
+import { useCategories, useProducts } from '@/hooks/useProducts';
 
 // The front door for visitors who are not signed in. Signed-in users go straight to the marketplace home (see RootRoute).
 // Everything shown is real data: product photos, categories and the verified-supplier count come from the database.
@@ -19,7 +19,6 @@ export default function Landing() {
   const [q, setQ] = useState('');
   const { data: products, isLoading } = useProducts({ limit: 24 });
   const { data: categories } = useCategories();
-  const { data: stats } = useMarketplaceStats();
   const crates = (products ?? []).filter(p => p.image_url).slice(0, 4);
   const picks = (products ?? []).slice(0, 8);
 
@@ -53,9 +52,7 @@ export default function Landing() {
                 Enter marketplace
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0a2236] text-white"><ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
               </Link>
-              {!!stats?.vendorCount && (
-                <span className="text-sm text-white/75">{stats.vendorCount} verified {stats.vendorCount === 1 ? 'supplier' : 'suppliers'}</span>
-              )}
+              <span className="text-sm font-medium text-white/80">Verified suppliers</span>
             </div>
             <form onSubmit={submit} role="search" className="mt-6 md:mt-8 flex max-w-xl overflow-hidden rounded-md bg-white shadow-lg focus-within:ring-2 focus-within:ring-[#f26a1b]">
               <label htmlFor="landing-search" className="sr-only">Search products</label>
