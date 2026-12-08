@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { mirrorExternalImages } from '@/lib/cloudinary';
 import { functionErrorMessage } from '@/lib/functionError';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { removeProducts, removeSummary } from '@/lib/removeProducts';
@@ -70,6 +70,16 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useTabParam('overview');
+  // The "waiting for you" pop-up opens the page and, where the page has sections, the exact section.
+  const [, setUrlParams] = useSearchParams();
+  const openWaiting = (tab: string, sub: string | null) => setUrlParams(prev => {
+    const next = new URLSearchParams(prev);
+    next.set('tab', tab); next.delete('compose');
+    if (sub) next.set('sub', sub); else next.delete('sub');
+    return next;
+  });
+  // Old notification links pointed at ?tab=advertising, which is called Vendor advertising here.
+  useEffect(() => { if (activeTab === 'advertising') openWaiting('vendor-ads', null); }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
   const { data: subscriptionRows } = useSubscriptionOverview(isAdmin);
   const subscriptionAlerts = alertsOf(subscriptionRows ?? []).length;
 
@@ -340,7 +350,7 @@ export default function AdminDashboard() {
       onSelect={setActiveTab}
       onSignOut={() => { signOut(); navigate('/'); }}
     >
-        <ApprovalAlerts enabled={canFetchAdminData} onOpen={setActiveTab} />
+        <ApprovalAlerts enabled={canFetchAdminData} onOpen={openWaiting} />
         {activeTab !== 'subscriptions' && <SubscriptionAlertBanner onOpen={() => setActiveTab('subscriptions')} />}
         {hasAdminDataError && (
           <div className="mb-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4 flex items-center gap-3">

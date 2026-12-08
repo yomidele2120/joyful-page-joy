@@ -6,6 +6,7 @@ import Layout from '@/components/layout/Layout';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { useProducts } from '@/hooks/useProducts';
 import { useAuth } from '@/hooks/useAuth';
+import PictureStory from '@/components/story/PictureStory';
 import PlansSection from '@/components/plans/PlansSection';
 
 // Supplier landing page. Everything here is true of the platform as built: no sales figures, no testimonials, no promised
@@ -92,6 +93,8 @@ export default function SellOnIthub() {
       </section>
 
       {/* What you get */}
+      <PictureStory kind="seller" title="Selling in five steps" />
+
       <section className="container max-w-[1200px] py-16 sm:py-24">
         <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
           <h2 style={SIGN} className="text-4xl font-extrabold uppercase leading-[0.95] sm:text-6xl lg:sticky lg:top-24 lg:self-start">

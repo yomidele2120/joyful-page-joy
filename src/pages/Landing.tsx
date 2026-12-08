@@ -5,6 +5,7 @@ import Layout from '@/components/layout/Layout';
 import { FestiveStrip } from '@/components/festive/Festive';
 import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
 import { FeaturedAds } from '@/components/ads/HomepageAds';
+import PictureStory from '@/components/story/PictureStory';
 import PlansSection from '@/components/plans/PlansSection';
 import { useCategories, useMarketplaceStats, useProducts } from '@/hooks/useProducts';
 
@@ -76,6 +77,8 @@ export default function Landing() {
           )}
         </div>
       </section>
+
+      <PictureStory kind="buyer" title="How it works" />
 
       <FeaturedAds className="container max-w-[1200px] pt-6" />
 

@@ -1,0 +1,15 @@
+# Things that are now connected
+
+Run in the Supabase SQL editor, one paste per file, in this order:
+1. `20261208010000_admin_attention_and_stock.sql` (if not already run)
+2. `20261208020000_seasonal_hero_resume.sql`  (faster banner generation, resumes where it stopped)
+3. `20261208030000_connect_notifications.sql`
+
+Then: `npx supabase functions deploy seasonal-hero-generate`, `npm run build`, deploy the site.
+On Admin > Flyers press "Continue this month's banners" (each press paints up to 3 pictures; repeat until done).
+
+What changed
+- Admin ad and seasonal banner notices opened a page that did not exist (`?tab=advertising`). They now open Vendor advertising, or Flyers for the banner notices. Old notifications were fixed too.
+- A seller is told when an admin rejects or withdraws a preorder listing (with the add-stock choice if it has no stock).
+- A supplier is told when an admin approves them or sets them back to review.
+- Seller overview has a "Needs you" list: sold-out products, disputes waiting for a reply, preorders waiting for approval. Each line opens the right page and disappears when handled.

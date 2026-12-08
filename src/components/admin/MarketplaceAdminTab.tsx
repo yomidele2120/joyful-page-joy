@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -22,9 +23,16 @@ import VendorVerificationPanel from '@/components/admin/VendorVerificationPanel'
 
 const card = 'rounded-lg bg-card p-5 card-shadow';
 
+const SUBS = ['settings', 'listings', 'support', 'disputes', 'requests', 'verification', 'currency'];
+
 export default function MarketplaceAdminTab() {
+  // The section is kept in the address (?sub=listings) so the "waiting for approval" pop-up can open the exact one.
+  const [params, setParams] = useSearchParams();
+  const raw = params.get('sub');
+  const sub = raw && SUBS.includes(raw) ? raw : 'settings';
+  const pick = (v: string) => { const c = new URLSearchParams(params); c.set('sub', v); setParams(c, { replace: true }); };
   return (
-    <Tabs defaultValue="settings" className="space-y-4">
+    <Tabs value={sub} onValueChange={pick} className="space-y-4">
       <TabsList className="flex h-auto flex-wrap justify-start">
         <TabsTrigger value="settings">Sections and rules</TabsTrigger>
         <TabsTrigger value="listings">Listings</TabsTrigger>

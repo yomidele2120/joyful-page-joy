@@ -53,7 +53,7 @@ async function handle(req: Request): Promise<Response> {
   const season = body.season ?? seasonKey(new Date());
   if (!isSeasonKey(season)) return reply({ error: 'Bad season. Use YYYY-MM.' }, 400);
   const force = who.admin && body.force === true;           // only a signed-in admin can redo a finished month
-  const max = Math.min(2, Math.max(1, Math.floor(Number(body.max) || 1)));
+  const max = Math.min(3, Math.max(1, Math.floor(Number(body.max) || 1)));   // pictures painted at the same time in one call
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const { data: begun, error: beginError } = await admin.rpc('seasonal_hero_begin', { _season: season, _force: force });

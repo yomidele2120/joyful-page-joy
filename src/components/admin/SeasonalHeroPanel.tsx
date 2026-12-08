@@ -9,7 +9,7 @@ const rpc = (name: string, args?: Record<string, unknown>) => (supabase as any).
 
 interface Status {
   settings: { enabled: boolean; auto_publish: boolean };
-  runs: { id: string; season_key: string; status: string; failures: number; error: string | null; published: boolean; cost_estimate_usd: number; finished_at: string | null }[];
+  runs: { id: string; season_key: string; status: string; failures: number; error: string | null; published: boolean; cost_estimate_usd: number; finished_at: string | null; painted?: number }[];
   live_generated: number;
 }
 
@@ -35,16 +35,18 @@ export default function SeasonalHeroPanel() {
     if (force && !window.confirm('Make a new set for this month? The current generated set for this month is replaced.')) return;
     setBusy(true); setProgress('Starting...');
     try {
-      for (let i = 0; i < 10; i++) {
-        const { data, error } = await supabase.functions.invoke('seasonal-hero-generate', { body: { force: force && i === 0 } });
+      // Three pictures at a time is fastest. If the AI service pushes back (an error on the last pass), drop to one at a time.
+      let batch = 3;
+      for (let i = 0; i < 12; i++) {
+        const { data, error } = await supabase.functions.invoke('seasonal-hero-generate', { body: { force: force && i === 0, max: batch } });
         if (error) throw new Error(error.message || 'The generator could not be reached. Is it deployed?');
         const r = data as { status: string; done?: number; total?: number; error?: string; last_error?: string };
         if (r.status === 'published') { toast.success(r.error ? r.error : 'This month\'s hero banners are ready.'); break; }
         if (r.status === 'already_done') { toast.message('This month\'s banners were already made. Use "Make a new set" to redo them.'); break; }
         if (r.status === 'disabled') { toast.message('Seasonal banners are switched off.'); break; }
         if (r.status === 'failed') throw new Error(r.error || 'Generation failed.');
-        if (r.status === 'busy') { toast.message('Another run is working on this month. Check back in a few minutes.'); break; }
-        if (r.status === 'progress') { setProgress(`Painted ${r.done} of ${r.total}...${r.last_error ? ' (retrying after an error)' : ''}`); continue; }
+        if (r.status === 'busy') { toast.message('This month\'s banners are already being painted (maybe from before you refreshed). Wait about 3 minutes, then press Continue.'); break; }
+        if (r.status === 'progress') { if (r.last_error) batch = 1; setProgress(`Painted ${r.done} of ${r.total}...${r.last_error ? ' (retrying one at a time after an error)' : ''}`); continue; }
         throw new Error('Unexpected reply from the generator.');
       }
     } catch (e: any) { toast.error(e?.message ?? 'Generation failed.'); }
@@ -52,6 +54,8 @@ export default function SeasonalHeroPanel() {
   };
 
   const s = q.data?.settings;
+  const thisMonth = q.data?.runs.find(r => r.season_key === new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }).slice(0, 7));
+  const resuming = thisMonth?.status === 'running';
   return (
     <section className="mb-6 rounded-xl border border-border bg-card p-4">
       <h2 className="text-base font-semibold">Seasonal hero banners</h2>
@@ -66,15 +70,16 @@ export default function SeasonalHeroPanel() {
           </div>
           <p className="mt-2 text-xs text-muted-foreground">{s.auto_publish ? 'A new set replaces last month\'s on the homepage as soon as it is ready.' : 'A new set is saved switched off. Turn it on below in the flyer list when you are happy with it.'} Live generated banners now: {q.data?.live_generated ?? 0}.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={busy} onClick={() => generate(false)}>{busy ? 'Working...' : 'Make this month\'s banners'}</Button>
+            <Button size="sm" disabled={busy} onClick={() => generate(false)}>{busy ? 'Working...' : resuming ? `Continue this month's banners${thisMonth?.painted != null ? ` (${thisMonth.painted} of 5 painted)` : ''}` : 'Make this month\'s banners'}</Button>
             <Button size="sm" variant="outline" disabled={busy} onClick={() => generate(true)}>Make a new set</Button>
             {progress && <span className="text-xs text-muted-foreground">{progress}</span>}
+            {busy && <span className="w-full text-xs text-muted-foreground">Keep this page open until it says ready. It takes a few minutes. If you leave, come back and press Continue; nothing already painted is lost.</span>}
           </div>
           {!!q.data?.runs.length && (
             <ul className="mt-3 space-y-1 text-xs">
               {q.data.runs.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center gap-2">
-                  <b>{monthName(r.season_key)}</b> · {RUN_LABEL[r.status] ?? r.status}{r.status === 'succeeded' && !r.published ? ' (waiting to be switched on)' : ''}
+                  <b>{monthName(r.season_key)}</b> · {RUN_LABEL[r.status] ?? r.status}{r.status === 'running' && r.painted != null ? ` (${r.painted} of 5 painted)` : ''}{r.status === 'succeeded' && !r.published ? ' (waiting to be switched on)' : ''}
                   <span className="text-muted-foreground">cost about ${Number(r.cost_estimate_usd).toFixed(2)} (estimate){r.error && r.status !== 'succeeded' ? ` · ${r.error}` : ''}</span>
                 </li>))}
             </ul>

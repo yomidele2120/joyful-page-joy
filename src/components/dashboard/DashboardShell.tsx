@@ -34,6 +34,8 @@ export function useTabParam(defaultTab: string, valid?: string[]) {
     const copy = new URLSearchParams(params);
     copy.set('tab', next);
     copy.delete('compose');
+    copy.delete('sub');       // section inside a page (admin Marketplace) belongs to the old page
+    copy.delete('restock');   // the seller's sold-out choice belongs to the Products page
     setParams(copy); // a normal history entry, so the browser Back button returns to the previous section
   }, [params, setParams]);
   return [tab, setTab] as const;

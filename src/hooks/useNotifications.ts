@@ -71,7 +71,7 @@ export function notificationHref(n: AppNotification): string {
   if (link === '/supplier-dashboard') {
     if (asType === 'dispute') return vendorTab('disputes');
     if (asType === 'order' || asType === 'payment') return vendorTab('orders');
-    if (asType === 'preorder') return vendorTab('products');
+    if (asType === 'preorder' || asType === 'stock') return vendorTab('products');
     return link;
   }
   if (link) return link;
@@ -83,6 +83,8 @@ export function notificationHref(n: AppNotification): string {
       return n.post_id ? `/feed?post=${n.post_id}` : '/feed';
     case 'follow':
       return vendorTab('followers');
+    case 'stock':
+      return vendorTab('products');
     case 'review':
       return n.vendor_id ? `/shop/${n.vendor_id}` : '/user-dashboard?tab=notifications';
     case 'inquiry':

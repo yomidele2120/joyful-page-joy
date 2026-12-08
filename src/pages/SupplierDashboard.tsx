@@ -25,6 +25,9 @@ import { PreorderEditor, PreorderFields, buildPreorderPayload, emptyPreorder, ty
 import SellerDisputes from '@/components/seller/SellerDisputes';
 import { PriceEditor } from '@/components/seller/PriceEditor';
 import { ProductEditor } from '@/components/seller/ProductEditor';
+import { SoldOutBanner, SoldOutDialog } from '@/components/seller/SoldOutFlow';
+import SellerAttention from '@/components/seller/SellerAttention';
+import { isSoldOut, parseNewStock } from '@/lib/stock';
 import { functionErrorMessage } from '@/lib/functionError';
 import { BANKS, BANK_PLACEHOLDER, isValidAccountNumber } from '@/lib/banks';
 import { useBankAccountName, lookupMessage } from '@/hooks/useBankAccountName';
@@ -57,13 +60,16 @@ export default function SupplierDashboard() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useTabParam('overview', ['overview', 'products', 'videos', 'orders', 'disputes', 'add-product', 'membership', 'referrals', 'advertising', 'tiktok-promo', 'earnings', 'followers', 'notifications', 'shop-settings']);
   const [preorderProduct, setPreorderProduct] = useState<any>(null);
   const [priceProduct, setPriceProduct] = useState<any>(null);
   const [editProductId, setEditProductId] = useState<string | null>(null);
   const [photoFilter, setPhotoFilter] = useState<'all' | 'with' | 'without'>('all');
   const autoCompose = searchParams.get('compose') === '1';
+  // A sold-out notification opens /supplier-dashboard?tab=products&restock=<product id>: the choice to add stock or delete it.
+  const restockId = searchParams.get('restock');
+  const setRestock = (id: string | null) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (id) next.set('restock', id); else next.delete('restock'); return next; });
 
   const { data: vendor, isLoading: vendorLoading } = useQuery({
     queryKey: ['vendor-profile', user?.id],
@@ -316,6 +322,8 @@ export default function SupplierDashboard() {
                   <Button size="sm" variant="outline" asChild><Link to={`/shop/${vendor.id}`}>View my shop</Link></Button>
                 </WelcomeBanner>
 
+                <SellerAttention vendorId={vendor.id} onGo={setActiveTab} />
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <StatCard icon={<Package />} label="Products" value={String(stats.products)} />
                   <StatCard icon={<ShoppingCart />} tone="accent" label="Orders" value={String(stats.orders)} />
@@ -347,6 +355,7 @@ export default function SupplierDashboard() {
                   <a href={`mailto:${BUSINESS.email}?subject=${encodeURIComponent('Bulk product upload request')}&body=${encodeURIComponent(`Shop name: ${vendor.store_name}\nShop ID: ${vendor.id}\n\nI would like to apply for bulk product upload. Approximate number of products: `)}`}>Apply by email</a>
                 </Button>
               </div>
+              <SoldOutBanner vendorId={vendor.id} onFix={setRestock} />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-heading font-bold">My products{productData ? ` (${formatProductCount(productData.total)})` : ''}</h2>
                 <div className="flex flex-wrap items-center gap-3">
@@ -443,7 +452,14 @@ export default function SupplierDashboard() {
                                 </Button>
                               </div>
                             </td>
-                            <td className="p-3">{p.stock_quantity}</td>
+                            <td className="p-3">
+                              {isSoldOut(p as any) ? (
+                                <div className="flex flex-col items-start gap-1">
+                                  <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[11px] font-semibold text-destructive">Sold out</span>
+                                  <button type="button" className="text-xs font-medium text-primary underline-offset-2 hover:underline" onClick={() => setRestock(p.id)}>Add stock or delete</button>
+                                </div>
+                              ) : p.stock_quantity}
+                            </td>
                             <td className="p-3">
                               <Switch checked={!!(p as any).bnpl_eligible} disabled={!!(p as any).is_preorder} aria-label="Allow Pay later"
                                 onCheckedChange={async (v) => {
@@ -541,6 +557,7 @@ export default function SupplierDashboard() {
               }} />
             )}
 
+            {isApproved && <SoldOutDialog productId={restockId} onClose={() => setRestock(null)} />}
             {editProductId && (
               <ProductEditor
                 productId={editProductId}
@@ -599,6 +616,9 @@ function SupplierAddProduct({ vendorId, categories, onSuccess }: { vendorId: str
     e.preventDefault();
     const preorderResult = buildPreorderPayload(preorder, true);
     if ('error' in preorderResult) { toast.error(preorderResult.error); return; }
+    // A product with no stock cannot be listed (preorders sell before the goods arrive, so they may start at 0).
+    const stock = parseNewStock(form.stock_quantity, preorderResult.data.is_preorder === true);
+    if (!stock.ok) { toast.error(stock.error); return; }
     setLoading(true);
     // Phone photos are several MB. Shrink them first (1200 px is plenty; Cloudinary makes the smaller sizes on demand),
     // then send them all to Cloudinary together. Nothing is saved unless every photo uploaded.
@@ -644,7 +664,7 @@ function SupplierAddProduct({ vendorId, categories, onSuccess }: { vendorId: str
       name: form.name, slug, price: Number(form.price),
       compare_at_price: form.compare_at_price ? Number(form.compare_at_price) : null,
       category_id: form.category_id || null, brand: form.brand || null,
-      stock_quantity: Number(form.stock_quantity), description: form.description || null,
+      stock_quantity: stock.value, description: form.description || null,
       image_url: imageUrl || null, thumb_url: null, badge: form.badge || null, bnpl_eligible: form.bnpl_eligible,
       vendor_id: vendorId, is_active: true,
       ...preorderResult.data,
@@ -679,7 +699,7 @@ function SupplierAddProduct({ vendorId, categories, onSuccess }: { vendorId: str
             <SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-        <div><Label>Stock</Label><Input type="number" value={form.stock_quantity} onChange={e => setForm(p => ({ ...p, stock_quantity: e.target.value }))} /></div>
+        <div><Label>Stock *</Label><Input type="number" inputMode="numeric" min={preorder.enabled ? 0 : 1} step={1} required value={form.stock_quantity} onChange={e => setForm(p => ({ ...p, stock_quantity: e.target.value }))} /><p className="mt-1 text-xs text-muted-foreground">How many you have now. At least 1.</p></div>
         <div>
           <Label>Product Image</Label>
           <label className="flex items-center gap-2 px-4 py-2 rounded-md border border-border cursor-pointer hover:bg-secondary transition-colors text-sm mt-1">
