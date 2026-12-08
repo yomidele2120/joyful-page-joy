@@ -191,3 +191,13 @@
 @media (prefers-reduced-motion: reduce) {
   .festive-lights { animation: none; }
 }
+
+/* Shine for the Christmas greeting pop-up */
+@keyframes xmas-sheen { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes xmas-sparkle { 0%, 100% { opacity: .15; transform: scale(.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } }
+@keyframes xmas-sweep { 0% { transform: translateX(-130%) skewX(-20deg); } 60%, 100% { transform: translateX(330%) skewX(-20deg); } }
+.xmas-title { background: linear-gradient(100deg, #f0a81c 0%, #fff3b0 25%, #f6c445 45%, #fff9d6 55%, #f0a81c 75%, #fff3b0 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: xmas-sheen 5s linear infinite; filter: drop-shadow(0 2px 0 rgba(92,13,18,.7)); }
+.xmas-sparkle { animation: xmas-sparkle 2.6s ease-in-out infinite; }
+.xmas-btn { position: relative; overflow: hidden; }
+.xmas-btn::after { content: ""; position: absolute; top: 0; bottom: 0; width: 28%; left: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); animation: xmas-sweep 3.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .xmas-title, .xmas-sparkle, .xmas-btn::after { animation: none; } .xmas-sparkle { opacity: .8; } }
