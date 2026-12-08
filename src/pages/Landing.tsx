@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import Layout from '@/components/layout/Layout';
+import { FestiveStrip } from '@/components/festive/Festive';
 import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
 import { FeaturedAds } from '@/components/ads/HomepageAds';
 import PlansSection from '@/components/plans/PlansSection';
@@ -35,6 +36,7 @@ export default function Landing() {
 
   return (
     <Layout>
+      <FestiveStrip />
       <section className="bg-[#0a2236] text-white">
         <div className="container max-w-[1200px] grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.15fr_1fr] lg:py-20">
           <div>
