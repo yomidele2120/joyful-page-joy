@@ -13,3 +13,8 @@ What changed
 - A seller is told when an admin rejects or withdraws a preorder listing (with the add-stock choice if it has no stock).
 - A supplier is told when an admin approves them or sets them back to review.
 - Seller overview has a "Needs you" list: sold-out products, disputes waiting for a reply, preorders waiting for approval. Each line opens the right page and disappears when handled.
+
+## Sign-in separation and supplier sign-up
+- `/users-login` (and `/auth`) is for buyers: a supplier who signs in there (password or Google) is signed out again and told to use the suppliers' page. `/suppliers-login` is for suppliers: a buyer is signed out and pointed to the buyers' page. Admins are never blocked (they use `/admin-login`). Rule lives in `src/lib/loginIntent.ts` (tested). Someone already signed in who opens the buyers' page is still sent to their own dashboard.
+- A supplier who also wants to buy needs a second account with a different email.
+- `/supplier-signup` uses `SellerSignupKit.tsx`: three steps (Account Owner, Store Details, Payout & Submit), password strength meter and confirm password (`src/lib/passwordStrength.ts`). Submit logic is unchanged.

@@ -8,7 +8,8 @@ import { useProductAdAttribution } from '@/components/ads/useAdAttribution';
 import Layout from '@/components/layout/Layout';
 import ProductCard from '@/components/ProductCard';
 import InquiryDialog, { type InquiryDialogTarget } from '@/components/InquiryDialog';
-import { useProduct, useProducts } from '@/hooks/useProducts';
+import { useProduct } from '@/hooks/useProducts';
+import { useSimilarProducts } from '@/hooks/useSimilarProducts';
 import { useCart } from '@/contexts/CartContext';
 import { PayLaterBadge, PreorderBadge } from '@/components/ProductBadges';
 import { formatLongDate, useMarketplaceSettings, usePreorderTaken } from '@/hooks/useMarketplace';
@@ -41,7 +42,7 @@ export default function ProductDetail() {
   const { data: reputation } = useVendorReputation(product?.vendors?.id);
   useProductAdAttribution(product?.id);
   const { currency, format: formatDisplay } = useCurrency();
-  const { data: recommendations } = useProducts({ categorySlug: product?.categories?.slug, limit: 8 });
+  const { data: similarResult } = useSimilarProducts(product ? { id: product.id, name: product.name, brand: product.brand, price: product.price, category_id: product.category_id } : null);
   const { addItem, items: cartItems } = useCart();
   const basket = useInquiryBasket();
   const { user } = useAuth();
@@ -198,7 +199,7 @@ export default function ProductDetail() {
   const outOfStock = isPreorder ? (!preorderOpen || placesLeft === 0) : product.stock_quantity <= 0;
   const limitText = isPreorder ? `You can preorder up to ${maxQuantity} of this product in one order.` : `Only ${product.stock_quantity} available.`;
   const canBuy = !outOfStock && !belowMoq && !overStock;
-  const similar = (recommendations ?? []).filter(item => item.id !== product.id).slice(0, 4);
+  const similar = similarResult?.items ?? [];
 
   const cartPayload = {
     id: product.id, name: product.name, price: product.price, image_url: product.image_url, slug: product.slug,
@@ -546,7 +547,7 @@ export default function ProductDetail() {
         {!!similar.length && (
           <section className="mt-9 border-t border-border pt-6">
             <div className="mb-3 flex items-end justify-between gap-3">
-              <h2 className="font-heading text-lg font-bold sm:text-xl">Similar products</h2>
+              <h2 className="font-heading text-lg font-bold sm:text-xl">{similarResult?.fallback && product.categories?.name ? `More in ${product.categories.name}` : 'Similar products'}</h2>
               {product.categories?.slug && <Link to={`/category/${product.categories.slug}`} className="text-sm font-medium text-primary">View category</Link>}
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">

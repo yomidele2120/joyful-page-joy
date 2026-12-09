@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useCaptcha } from '@/components/auth/Captcha';
 import { toast } from 'sonner';
+import { signInBlock } from '@/lib/loginIntent';
 import { supabase } from '@/integrations/supabase/client';
 import { AuthShell, AuthFooterLink, Field, PasswordField, SubmitButton } from '@/components/auth/AuthShell';
 
@@ -18,10 +19,16 @@ export default function SupplierLogin() {
     e.preventDefault();
     setLoading(true);
     try {
-      const { error, user } = await signIn(email.trim(), password, captcha.token);
+      const { error, user, roles } = await signIn(email.trim(), password, captcha.token);
       if (error) throw error;
 
       if (!user) throw new Error('Login failed');
+
+      const blocked = signInBlock('seller', roles);
+      if (blocked) {
+        await supabase.auth.signOut();
+        throw new Error(blocked);
+      }
 
       const { data: vendor } = await supabase
         .from('vendors')

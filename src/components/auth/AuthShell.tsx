@@ -78,7 +78,7 @@ const inputBase =
 function FieldLabel({ htmlFor, children, aside }: { htmlFor: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
     <div className="mb-2 flex items-baseline justify-between">
-      <label htmlFor={htmlFor} className="text-sm font-semibold text-slate-600">{children}</label>
+      <label data-fl htmlFor={htmlFor} className="text-sm font-semibold text-slate-600">{children}</label>
       {aside}
     </div>
   );
@@ -197,7 +197,7 @@ export function ChoiceGroup({
 }) {
   return (
     <fieldset className="mb-6">
-      <legend className="mb-3 text-sm font-semibold text-slate-600">{legend}</legend>
+      <legend data-fl className="mb-3 text-sm font-semibold text-slate-600">{legend}</legend>
       <div className={inline ? 'flex flex-wrap gap-x-6 gap-y-2' : 'space-y-4'}>
         {options.map(o => (
           <label key={o.value} className="flex cursor-pointer items-start gap-2.5">

@@ -6,11 +6,12 @@ import { supabase } from '@/integrations/supabase/client';
 // time and signs the person in afterwards. Google sends the visitor away and back to `returnTo`; the session is
 // picked up by Supabase on return, and the page's own redirect effect then opens the right dashboard.
 // The Google client ID and secret live only in the Supabase dashboard (Authentication > Providers), never in this code.
-export default function GoogleButton({ returnTo = '/users-login', label = 'Continue with Google' }: { returnTo?: string; label?: string }) {
+export default function GoogleButton({ returnTo = '/users-login', label = 'Continue with Google', onStart }: { returnTo?: string; label?: string; onStart?: () => void }) {
   const [busy, setBusy] = useState(false);
 
   const go = async () => {
     setBusy(true);
+    onStart?.();
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
