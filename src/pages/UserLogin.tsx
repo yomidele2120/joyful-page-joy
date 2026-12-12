@@ -29,7 +29,7 @@ export default function UserLogin() {
 
   const { signIn, signUp, user, isAdmin, isVendor, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const captcha = useCaptcha(!isLogin);
+  const captcha = useCaptcha();
 
   // Redirect already-logged-in users to the right dashboard.
   const submitting = useRef(false);
@@ -58,7 +58,7 @@ export default function UserLogin() {
     submitting.current = true;
     try {
       if (isLogin) {
-        const { error, roles } = await signIn(form.email.trim(), form.password, captcha.token);
+        const { error, roles } = await signIn(form.email.trim(), form.password, captcha.token, captcha.provider === 'recaptcha');
         if (error) throw error;
         const blocked = signInBlock('buyer', roles);
         if (blocked) {

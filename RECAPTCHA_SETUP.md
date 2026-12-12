@@ -12,5 +12,6 @@ Supabase cannot check Google reCAPTCHA itself, so new accounts are created throu
    - If anything breaks, switch it back on and sign-up works again.
 
 ## What it protects
-- Enforced: account creation (only with step 6).
-- Not enforced: password sign-in and "forgot password" go straight to Supabase, which only offers Turnstile/hCaptcha for those. Supabase's built-in rate limits (Authentication > Rate Limits) and the in-app lockout cover them. If you want a checked box on sign-in too, use Turnstile instead (COMPLIANCE_SETUP.md).
+- The box now appears on sign-up, sign-in, admin sign-in and "forgot password". Every tick is checked by Google through the `secure-auth` function (redeploy it after updating the code).
+- Account creation is fully enforced once step 6 is done.
+- Sign-in and password reset are checked on the website, but Supabase itself cannot require reCAPTCHA, so someone who calls Supabase directly (skipping the website) is only stopped by Supabase's rate limits and the in-app lockout.

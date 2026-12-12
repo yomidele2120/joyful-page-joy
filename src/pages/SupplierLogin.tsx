@@ -12,14 +12,14 @@ export default function SupplierLogin() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const { signIn } = useAuth();
-  const captcha = useCaptcha(false);
+  const captcha = useCaptcha();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { error, user, roles } = await signIn(email.trim(), password, captcha.token);
+      const { error, user, roles } = await signIn(email.trim(), password, captcha.token, captcha.provider === 'recaptcha');
       if (error) throw error;
 
       if (!user) throw new Error('Login failed');

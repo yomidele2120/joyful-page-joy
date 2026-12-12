@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { AuthError } from '@supabase/supabase-js';
 import { formatWait, lockoutSecondsRemaining, recordSignInFailure, recordSignInSuccess } from '@/lib/loginThrottle';
 import type { User, Session } from '@supabase/supabase-js';
-import { signUpWithRecaptcha } from '@/lib/gatedSignup';
+import { signUpWithRecaptcha, verifyRecaptchaToken } from '@/lib/gatedSignup';
 import { claimDevice } from '@/lib/deviceLock';
 import { takeClaimPending } from '@/lib/loginIntent';
 
@@ -112,13 +112,17 @@ export function useAuth() {
     };
   }, [checkRoles]);
 
-  const signIn = async (email: string, password: string, captchaToken?: string) => {
+  const signIn = async (email: string, password: string, captchaToken?: string, viaRecaptcha = false) => {
     const wait = lockoutSecondsRemaining();
     if (wait > 0) {
       return { error: new Error(`Too many sign-in attempts. Please wait ${formatWait(wait)} and try again.`) as Error | AuthError | null, roles: [] as string[] };
     }
+    if (viaRecaptcha) {
+      const bad = await verifyRecaptchaToken(captchaToken);
+      if (bad) return { error: bad as Error | AuthError | null, roles: [] as string[] };
+    }
     const { data, error } = await supabase.auth.signInWithPassword({
-      email, password, options: captchaToken ? { captchaToken } : undefined,
+      email, password, options: captchaToken && !viaRecaptcha ? { captchaToken } : undefined,
     });
     if (error) recordSignInFailure(); else recordSignInSuccess();
     const roles = !error && data.user ? await checkRoles(data.user.id) : [];

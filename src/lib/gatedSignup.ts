@@ -20,3 +20,15 @@ export async function signUpWithRecaptcha(args: {
   const { error: setErr } = await supabase.auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token });
   return { error: setErr };
 }
+
+/** Asks the server to check the reCAPTCHA tick (used before sign-in and password reset). */
+export async function verifyRecaptchaToken(token?: string): Promise<Error | null> {
+  if (!token) return new Error('Please tick "I\u2019m not a robot" first.');
+  const { data, error } = await supabase.functions.invoke('secure-auth', { body: { action: 'verify', captchaToken: token } });
+  if (error) {
+    let msg = error.message;
+    try { const b = await (error as any).context?.json?.(); if (b?.error) msg = b.error; } catch { /* keep generic */ }
+    return new Error(msg);
+  }
+  return data?.ok ? null : new Error(data?.error || 'The security check failed. Please try again.');
+}

@@ -58,6 +58,14 @@ Deno.serve(async (req) => {
 
     const { action, email, password, fullName, metadata, captchaToken } = payload ?? {};
 
+    // "verify": only checks the reCAPTCHA tick (used before password sign-in and password reset, which Supabase handles itself).
+    if (action === 'verify') {
+      if (typeof captchaToken !== 'string' || !captchaToken) return json({ error: 'Please tick "I\u2019m not a robot" and try again.' }, 400);
+      const vip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null;
+      if (!(await verifyRecaptcha(captchaToken, vip))) return json({ error: 'reCAPTCHA check failed. Please tick the box again.' }, 400);
+      return json({ ok: true });
+    }
+
     if (action !== 'signin' && action !== 'signup') return json({ error: 'Invalid request' }, 400);
     if (typeof email !== 'string' || !email.trim() || email.length > 254) {
       return json({ error: 'A valid email is required' }, 400);

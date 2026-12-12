@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { verifyRecaptchaToken } from '@/lib/gatedSignup';
 import { supabase } from '@/integrations/supabase/client';
 import { useCaptcha } from '@/components/auth/Captcha';
 import { AuthShell, AuthFooterLink, Field, SubmitButton } from '@/components/auth/AuthShell';
@@ -10,15 +11,19 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const captcha = useCaptcha(false);
+  const captcha = useCaptcha();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
+      if (captcha.provider === 'recaptcha') {
+        const bad = await verifyRecaptchaToken(captcha.token);
+        if (bad) throw bad;
+      }
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/reset-password`,
-        ...(captcha.token ? { captchaToken: captcha.token } : {}),
+        ...(captcha.token && captcha.provider !== 'recaptcha' ? { captchaToken: captcha.token } : {}),
       });
       if (error) throw error;
       setSent(true);
