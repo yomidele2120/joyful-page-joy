@@ -1,3 +1,4 @@
+import MyDataCard from '@/components/dashboard/MyDataCard';
 import { BUSINESS } from '@/config/business';
 import { useState, useEffect, useRef } from 'react';
 import AiListingAssist from '@/components/dashboard/AiListingAssist';
@@ -584,6 +585,7 @@ export default function SupplierDashboard() {
               <>
                 <ShopSettings vendor={vendor} onUpdate={() => queryClient.invalidateQueries({ queryKey: ['vendor-profile'] })} />
                 <SupplierVerification vendor={vendor} />
+                <MyDataCard />
               </>
             )}
           </>

@@ -20,6 +20,7 @@ import NotificationsPanel from '@/components/dashboard/NotificationsPanel';
 import { useUnreadNotificationCount } from '@/hooks/useNotifications';
 import UserMessages from '@/components/dashboard/UserMessages';
 import OrderShipments, { type Shipment } from '@/components/dashboard/OrderShipments';
+import MyDataCard from '@/components/dashboard/MyDataCard';
 import ReferralPanel from '@/components/dashboard/ReferralPanel';
 import DashboardShell, { Panel, StatCard, WelcomeBanner, useTabParam, type DashNavItem } from '@/components/dashboard/DashboardShell';
 import { BrandFlyerBanner } from '@/components/flyers/BrandFlyerImage';
@@ -314,6 +315,7 @@ export default function UserDashboard() {
           <Button className="mt-5" onClick={handleSaveProfile}>Save changes</Button>
         </Panel>
       )}
+      {activeTab === 'profile' && <MyDataCard />}
     </DashboardShell>
   );
 }

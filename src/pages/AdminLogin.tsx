@@ -16,7 +16,7 @@ export default function AdminLogin() {
   const [loading, setLoading] = useState(false);
   const { signIn, isAdmin, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const captcha = useCaptcha();
+  const captcha = useCaptcha(false);
 
   // If already admin, redirect
   useEffect(() => {

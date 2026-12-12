@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { AuthError } from '@supabase/supabase-js';
 import { formatWait, lockoutSecondsRemaining, recordSignInFailure, recordSignInSuccess } from '@/lib/loginThrottle';
 import type { User, Session } from '@supabase/supabase-js';
+import { signUpWithRecaptcha } from '@/lib/gatedSignup';
 import { claimDevice } from '@/lib/deviceLock';
 import { takeClaimPending } from '@/lib/loginIntent';
 
@@ -129,7 +130,13 @@ export function useAuth() {
     email: string, password: string, fullName: string,
     extra: Record<string, string | boolean>,
     captchaToken?: string,
+    viaRecaptcha = false,
   ) => {
+    if (viaRecaptcha) {
+      const r = await signUpWithRecaptcha({ email, password, fullName, metadata: extra, captchaToken });
+      if (!r.error) await claimDevice();
+      return { error: r.error as Error | AuthError | null };
+    }
     const { data, error } = await supabase.auth.signUp({
       email,
       password,

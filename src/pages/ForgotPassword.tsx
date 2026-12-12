@@ -10,7 +10,7 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const captcha = useCaptcha();
+  const captcha = useCaptcha(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

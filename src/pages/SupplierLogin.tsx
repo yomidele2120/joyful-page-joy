@@ -12,7 +12,7 @@ export default function SupplierLogin() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const { signIn } = useAuth();
-  const captcha = useCaptcha();
+  const captcha = useCaptcha(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {

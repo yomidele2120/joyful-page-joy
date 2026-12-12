@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useCaptcha } from '@/components/auth/Captcha';
+import { signUpWithRecaptcha } from '@/lib/gatedSignup';
 import { trackRegistration } from '@/lib/tracking';
 import SupplierTermsBox, { type CurrentTerms } from '@/components/suppliers/SupplierTermsBox';
 import { BANKS, BANK_PLACEHOLDER, isValidAccountNumber } from '@/lib/banks';
@@ -74,17 +75,28 @@ export default function SupplierSignup() {
 
       // 1. Create the auth user (email confirmation must be OFF in Supabase so
       //    the new user is signed in straight away).
-      const { data: signUpData, error: authError } = await supabase.auth.signUp({
-        email: form.email.trim(),
-        password: form.password,
-        options: { data: { full_name: fullName, country: form.country, marketing_opt_in: form.marketing }, ...(captcha.token ? { captchaToken: captcha.token } : {}) },
-      });
-      if (authError) throw authError;
-      const newUser = signUpData.user;
-      if (!newUser) throw new Error('Signup failed');
-      if (!signUpData.session) {
-        throw new Error('Account created, but email confirmation is still on. Turn it off in Supabase > Authentication > Providers > Email.');
+      let newUser: { id: string } | null = null;
+      if (captcha.provider === 'recaptcha') {
+        // Google reCAPTCHA is checked by the server (secure-auth) before the account is created.
+        const r = await signUpWithRecaptcha({
+          email: form.email.trim(), password: form.password, fullName,
+          metadata: { country: form.country, marketing_opt_in: form.marketing }, captchaToken: captcha.token,
+        });
+        if (r.error) throw r.error;
+        newUser = (await supabase.auth.getUser()).data.user;
+      } else {
+        const { data: signUpData, error: authError } = await supabase.auth.signUp({
+          email: form.email.trim(),
+          password: form.password,
+          options: { data: { full_name: fullName, country: form.country, marketing_opt_in: form.marketing }, ...(captcha.token ? { captchaToken: captcha.token } : {}) },
+        });
+        if (authError) throw authError;
+        newUser = signUpData.user;
+        if (newUser && !signUpData.session) {
+          throw new Error('Account created, but email confirmation is still on. Turn it off in Supabase > Authentication > Providers > Email.');
+        }
       }
+      if (!newUser) throw new Error('Signup failed');
 
       const userId = newUser.id;
 

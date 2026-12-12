@@ -362,6 +362,45 @@ function ListingsPanel() {
   );
 }
 
+// ------------------------------------------------------------ account deletion requests
+function DataRequestsPanel() {
+  const queryClient = useQueryClient();
+  const db = supabase as any;
+  const { data } = useQuery({
+    queryKey: ['admin-data-requests'],
+    queryFn: async () => {
+      const { data, error } = await db.from('data_requests').select('id, user_id, created_at').eq('status', 'open').order('created_at');
+      if (error) throw error;
+      return (data ?? []) as { id: string; user_id: string; created_at: string }[];
+    },
+  });
+  const handle = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: 'done' | 'declined' }) => {
+      const { error } = await db.rpc('admin_handle_data_request', { _id: id, _status: status });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success('Updated'); queryClient.invalidateQueries({ queryKey: ['admin-data-requests'] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  if (!data?.length) return null;
+  return (
+    <div className={`${card} border-amber-300`}>
+      <p className="font-medium">Account deletion requests ({data.length})</p>
+      <p className="mb-2 text-xs text-muted-foreground">Delete or anonymise the account in Supabase (Authentication &gt; Users), keeping order and payment records the law requires, then mark it done.</p>
+      {data.map(r => (
+        <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-2 text-sm">
+          <span className="font-mono text-xs">{r.user_id}</span>
+          <span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</span>
+          <span className="flex gap-2">
+            <button className="rounded border border-border px-2 py-1 text-xs hover:bg-muted" onClick={() => handle.mutate({ id: r.id, status: 'done' })}>Mark done</button>
+            <button className="rounded border border-border px-2 py-1 text-xs hover:bg-muted" onClick={() => handle.mutate({ id: r.id, status: 'declined' })}>Decline</button>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ------------------------------------------------------------ support tickets
 const TICKET_STATUS = ['open', 'in_progress', 'resolved', 'closed'];
 function SupportPanel() {
@@ -387,6 +426,7 @@ function SupportPanel() {
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading...</p>;
   return (
     <section className="space-y-3">
+      <DataRequestsPanel />
       <p className="text-xs text-muted-foreground">Contact requests, complaints and reports. Replies are saved here and shown to signed-in users; for visitors without an account, also email them at the address shown.</p>
       {!data?.length && <p className={`${card} text-sm text-muted-foreground`}>No requests yet.</p>}
       {data?.map(t => (

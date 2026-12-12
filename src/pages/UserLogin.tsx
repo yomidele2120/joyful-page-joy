@@ -29,7 +29,7 @@ export default function UserLogin() {
 
   const { signIn, signUp, user, isAdmin, isVendor, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const captcha = useCaptcha();
+  const captcha = useCaptcha(!isLogin);
 
   // Redirect already-logged-in users to the right dashboard.
   const submitting = useRef(false);
@@ -76,7 +76,7 @@ export default function UserLogin() {
           buyer_type: form.buyerType,
           buys_to_resell: form.resells === 'yes',
           marketing_opt_in: form.marketing,
-        }, captcha.token);
+        }, captcha.token, captcha.provider === 'recaptcha');
         if (error) throw error;
         // The new account is already signed in (the redirect effect above takes over).
         trackRegistration('buyer');

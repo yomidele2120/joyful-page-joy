@@ -1,0 +1,7 @@
+# Weekly check for packages with known security problems. Dependabot opens a pull request for each fix.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
