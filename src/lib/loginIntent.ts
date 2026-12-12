@@ -24,3 +24,13 @@ export function setGoogleIntent(a: Audience | null) {
 export function takeGoogleIntent(): Audience | null {
   try { const v = sessionStorage.getItem(KEY); sessionStorage.removeItem(KEY); return v === 'buyer' || v === 'seller' ? v : null; } catch { return null; }
 }
+
+// While a Google sign-in is being checked, pages must not redirect on their own.
+let busy = false;
+export const setAuthBusy = (b: boolean) => { busy = b; };
+export const authBusy = () => busy;
+
+/** Set before a Google sign-in that leaves the site, so the new device can claim the account when it comes back. */
+const CLAIM_KEY = 'ith_claim_pending';
+export const setClaimPending = () => { try { sessionStorage.setItem(CLAIM_KEY, '1'); } catch { /* ignore */ } };
+export const takeClaimPending = () => { try { const v = sessionStorage.getItem(CLAIM_KEY) === '1'; sessionStorage.removeItem(CLAIM_KEY); return v; } catch { return false; } };

@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import type { AuthError } from '@supabase/supabase-js';
 import { formatWait, lockoutSecondsRemaining, recordSignInFailure, recordSignInSuccess } from '@/lib/loginThrottle';
 import type { User, Session } from '@supabase/supabase-js';
+import { claimDevice } from '@/lib/deviceLock';
+import { takeClaimPending } from '@/lib/loginIntent';
 
 // The last known roles for this browser. They only decide which screen is shown straight away; the database still
 // enforces access on every request, and the real roles are fetched again in the background on every load.
@@ -57,6 +59,9 @@ export function useAuth() {
 
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
+
+      // Coming back from a Google sign-in that left the site: this device now owns the account.
+      if (nextSession?.user && takeClaimPending()) void claimDevice();
 
       if (nextSession?.user) {
         const cached = readRoleCache(nextSession.user.id);
@@ -116,6 +121,7 @@ export function useAuth() {
     });
     if (error) recordSignInFailure(); else recordSignInSuccess();
     const roles = !error && data.user ? await checkRoles(data.user.id) : [];
+    if (!error && data.user) await claimDevice();   // the newest sign-in wins; other devices are signed out
     return { error: error as Error | AuthError | null, roles, user: data.user };
   };
 
@@ -124,11 +130,12 @@ export function useAuth() {
     extra: Record<string, string | boolean>,
     captchaToken?: string,
   ) => {
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { full_name: fullName, ...extra }, ...(captchaToken ? { captchaToken } : {}) },
     });
+    if (!error && data.session) await claimDevice();
     return { error };
   };
 

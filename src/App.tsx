@@ -12,6 +12,7 @@ import { InquiryBasketProvider } from "@/contexts/InquiryBasketContext";
 import { ConsentProvider } from "@/contexts/ConsentContext";
 import CookieConsent from "@/components/CookieConsent";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import DeviceGuard from "@/components/auth/DeviceGuard";
 import ScrollToTop from "@/components/ScrollToTop";
 import RefCapture from "@/components/RefCapture";
 import Tracker from "@/components/Tracker";
@@ -121,6 +122,7 @@ const App = () => (
             <RefCapture />
             <CookieConsent />
             <Tracker />
+            <DeviceGuard />
             <VideoUploadResumer />
             <CallQueueTracker />
             <Suspense fallback={<PageLoader />}>

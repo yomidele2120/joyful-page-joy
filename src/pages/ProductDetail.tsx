@@ -10,6 +10,8 @@ import ProductCard from '@/components/ProductCard';
 import InquiryDialog, { type InquiryDialogTarget } from '@/components/InquiryDialog';
 import { useProduct } from '@/hooks/useProducts';
 import { useSimilarProducts } from '@/hooks/useSimilarProducts';
+import RecommendedProducts from '@/components/RecommendedProducts';
+import { rememberView } from '@/lib/recommend';
 import { useCart } from '@/contexts/CartContext';
 import { PayLaterBadge, PreorderBadge } from '@/components/ProductBadges';
 import { formatLongDate, useMarketplaceSettings, usePreorderTaken } from '@/hooks/useMarketplace';
@@ -65,6 +67,13 @@ export default function ProductDetail() {
   });
 
   // Tell Meta which product was viewed (once per product, not on every re-render).
+  useEffect(() => {
+    if (!product) return;
+    rememberView({ id: product.id, name: product.name, category_id: product.category_id });
+    // Signed-in people also keep it on their account, so recommendations follow them to another device.
+    if (user) void (supabase as any).rpc('record_product_view', { _product: product.id });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id, user?.id]);
   useEffect(() => {
     if (product) trackViewContent({ id: product.id, name: product.name, price: Number(product.price) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -555,6 +564,7 @@ export default function ProductDetail() {
             </div>
           </section>
         )}
+        <RecommendedProducts excludeId={product.id} limit={4} className="mt-10" />
       </div>
 
       {/* Mobile sticky action bar (sits above the bottom tab bar) */}

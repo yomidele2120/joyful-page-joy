@@ -5,6 +5,7 @@ import Layout from '@/components/layout/Layout';
 import { FestiveStrip } from '@/components/festive/Festive';
 import ProductCard, { ProductCardSkeleton } from '@/components/ProductCard';
 import { FeaturedAds } from '@/components/ads/HomepageAds';
+import RecommendedProducts from '@/components/RecommendedProducts';
 import PictureStory from '@/components/story/PictureStory';
 import PlansSection from '@/components/plans/PlansSection';
 import { useCategories, useProducts } from '@/hooks/useProducts';
@@ -105,6 +106,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <RecommendedProducts className="container max-w-[1200px] py-14 sm:py-20" />
 
       <PlansSection id="plans" />
 

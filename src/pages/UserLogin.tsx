@@ -5,7 +5,7 @@ import { useCaptcha } from '@/components/auth/Captcha';
 import GoogleButton from '@/components/auth/GoogleButton';
 import { toast } from 'sonner';
 import { trackRegistration } from '@/lib/tracking';
-import { signInBlock, takeGoogleIntent, setGoogleIntent } from '@/lib/loginIntent';
+import { signInBlock, takeGoogleIntent, setGoogleIntent, authBusy } from '@/lib/loginIntent';
 import { supabase } from '@/integrations/supabase/client';
 import {
   AuthShell, AuthFooterLink, Field, PasswordField, SelectField, PhoneField, ChoiceGroup,
@@ -35,7 +35,7 @@ export default function UserLogin() {
   const submitting = useRef(false);
   useEffect(() => {
     if (!authLoading && user) {
-      if (submitting.current) return; // the form decides where to go after its own sign-in
+      if (submitting.current || authBusy()) return; // the form decides where to go after its own sign-in
       // Came back from "Continue with Google" on this buyers' page: suppliers are turned away.
       if (takeGoogleIntent() === 'buyer' && isVendor && !isAdmin) {
         supabase.auth.signOut().finally(() => toast.error(signInBlock('buyer', ['vendor'])!));
@@ -102,7 +102,7 @@ export default function UserLogin() {
           : <>Already have an account?{' '}<button type="button" onClick={() => setMode('login')} className="font-semibold text-primary underline-offset-4 hover:underline">Sign in</button></>
       }
     >
-      <GoogleButton onStart={() => setGoogleIntent('buyer')} label={isLogin ? 'Sign in with Google' : 'Sign up with Google'} />
+      <GoogleButton key={isLogin ? "in" : "up"} audience="buyer" text={isLogin ? 'signin_with' : 'signup_with'} onStart={() => setGoogleIntent('buyer')} label={isLogin ? 'Sign in with Google' : 'Sign up with Google'} />
       <form onSubmit={handleSubmit} noValidate={false}>
         {!isLogin && (
           <>
